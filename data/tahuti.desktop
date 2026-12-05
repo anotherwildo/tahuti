@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Tahuti
+GenericName=Thoth Tarot
+Comment=Thoth tarot readings, correspondences and your library of Crowley's works
+Exec=tahuti
+Icon=tahuti
+Terminal=false
+Categories=Education;Literature;Qt;
+Keywords=tarot;thoth;crowley;thelema;qabalah;divination;
+StartupWMClass=tahuti

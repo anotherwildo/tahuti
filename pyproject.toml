@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tahuti"
+version = "0.1.0"
+description = "A Thoth tarot companion for Linux: readings, correspondences and a searchable library of your own copies of Crowley's works."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+dependencies = ["PySide6>=6.5", "pypdf"]
+urls = { Homepage = "https://williammaitland.net/apps.html#tahuti", Source = "https://github.com/anotherwildo/tahuti" }
+
+[project.gui-scripts]
+tahuti = "tahuti.gui:main"
+
+[tool.setuptools]
+packages = ["tahuti"]
+
+[tool.setuptools.package-data]
+tahuti = ["icons/*.svg"]
