@@ -60,7 +60,7 @@ converted to plain text and kept only on your computer, in
 ./install.sh
 ```
 
-The script installs PySide6, pypdf and a Hebrew font with `dnf`, then adds
+The script installs PySide6, pypdf and a Hebrew font with your package manager (dnf, apt or pacman), then adds
 **Tahuti** to your applications menu. To remove it, run `./uninstall.sh`.
 Your library and journal are kept.
 
