@@ -54,13 +54,13 @@ The app ships no text from Crowley's books. The books you import are
 converted to plain text and kept only on your computer, in
 `~/.local/share/tahuti/library`. Nothing is uploaded or shared.
 
-## Install (Fedora)
+## Install from the download (Fedora, Debian/Ubuntu or Arch)
 
 ```bash
 ./install.sh
 ```
 
-The script installs PySide6, pypdf and a Hebrew font with `dnf`, then adds
+The script installs PySide6, pypdf and a Hebrew font with your package manager (dnf, apt or pacman), then adds
 **Tahuti** to your applications menu. To remove it, run `./uninstall.sh`.
 Your library and journal are kept.
 
@@ -87,6 +87,22 @@ pip install pytest && python3 -m pytest
 
 MIT for the code and the app's own card texts. Crowley's works are not
 included.
+
+## Install on Debian, Ubuntu or Arch
+
+**Debian 13 and Ubuntu 26.04:** add the apt repository once, then install as usual. Updates come with `sudo apt upgrade`.
+
+```bash
+sudo curl -fsSLo /etc/apt/keyrings/wildo-apps.gpg https://anotherwildo.github.io/Packages/wildo-apps.gpg
+sudo curl -fsSLo /etc/apt/sources.list.d/wildo-apps.sources https://anotherwildo.github.io/Packages/wildo-apps.sources
+sudo apt update
+sudo apt install tahuti
+```
+
+**Arch Linux:** from the AUR, for example `yay -S tahuti`.
+
+These packages are built from this repository's release tags by
+[anotherwildo/packages](https://github.com/anotherwildo/Packages).
 
 ## Install from Copr (Fedora)
 

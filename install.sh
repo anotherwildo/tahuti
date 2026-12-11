@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install Tahuti for the current user on Fedora (KDE Plasma or any desktop).
+# Install Tahuti for the current user on Fedora, Debian/Ubuntu or Arch.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -7,8 +7,25 @@ PREFIX="$HOME/.local"
 APPDIR="$PREFIX/share/tahuti-app"
 VENV="$APPDIR/venv"
 
+# Install the system packages with whichever package manager this distro uses.
+# (Anything a distro doesn't have is installed from PyPI into the app's own
+# environment below instead.)
+install_system_packages() {
+  if command -v dnf >/dev/null; then
+    sudo dnf install -y python3 python3-pip python3-pyside6 python3-pypdf google-noto-sans-hebrew-fonts
+  elif command -v apt-get >/dev/null; then
+    sudo apt-get update -q
+    sudo apt-get install -y python3-venv python3-pip fonts-noto-core
+    for p in python3-pyside6.qtwidgets python3-pypdf; do sudo apt-get install -y "$p" 2>/dev/null || true; done
+  elif command -v pacman >/dev/null; then
+    sudo pacman -S --needed --noconfirm python python-pip pyside6 python-pypdf noto-fonts
+  else
+    echo "Couldn't find dnf, apt or pacman. Install Python 3 with venv and pip yourself, then run this again."
+  fi
+}
+
 echo "==> Installing system packages (needs sudo)…"
-sudo dnf install -y python3 python3-pip python3-pyside6 python3-pypdf google-noto-sans-hebrew-fonts
+install_system_packages
 
 echo "==> Creating app environment in $VENV"
 mkdir -p "$APPDIR"
