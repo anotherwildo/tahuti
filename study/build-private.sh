@@ -8,7 +8,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-LIBRARY_DIR="${1:-/run/media/wildo/Elements/eBooks/Esoteric}"
+# The Elements drive mounts in different places; use the first that exists.
+if [ -n "${1:-}" ]; then
+  LIBRARY_DIR="$1"
+else
+  LIBRARY_DIR=""
+  for d in /mnt/Elements_2/eBooks/Esoteric /run/media/"$USER"/Elements/eBooks/Esoteric; do
+    [ -d "$d" ] && { LIBRARY_DIR="$d"; break; }
+  done
+  LIBRARY_DIR="${LIBRARY_DIR:-/mnt/Elements_2/eBooks/Esoteric}"
+fi
 DECK_DIR="${2:-$HOME/Downloads/Thoth Tarot Deck Remastered}"
 DAY_URL="${THELEMIC_DAY_URL:-https://thelemic-day.anotherwildo.workers.dev}"
 IMAGE="tahuti-study:private"
@@ -24,7 +33,9 @@ docker buildx version >/dev/null 2>&1 || {
 echo "Library: $LIBRARY_DIR"
 echo "Deck:    $DECK_DIR"
 echo "The first build reads and indexes every book; that can take a while."
-docker buildx build --load -t "$IMAGE" -f study/Dockerfile \
+# --network host: on Fedora, firewalld often blocks DNS from Docker's build
+# containers ("Temporary failure resolving deb.debian.org"); this avoids it.
+docker buildx build --load --network host -t "$IMAGE" -f study/Dockerfile \
   --build-context library="$LIBRARY_DIR" \
   --build-context deck="$DECK_DIR" \
   --build-arg THELEMIC_DAY_URL="$DAY_URL" \

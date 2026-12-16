@@ -45,7 +45,7 @@ docker-buildx-plugin`). Plug in the Elements drive, then:
 study/build-private.sh
 ```
 
-That uses `/run/media/wildo/Elements/eBooks/Esoteric` as the library and
+That uses `/mnt/Elements_2/eBooks/Esoteric` (or `/run/media/wildo/Elements/eBooks/Esoteric`) as the library and
 `~/Downloads/Thoth Tarot Deck Remastered` as the deck. To use other folders,
 pass them in order:
 
