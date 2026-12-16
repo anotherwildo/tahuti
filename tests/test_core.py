@@ -134,3 +134,33 @@ def test_pdf_import(library, tmp_path):
     library.add(f, "PDF book")
     hit = library.search(["Hermit"])[0][1]
     assert "lamp" in hit.text and hit.page == 1
+
+
+def test_deck_image_names_match_cards(tmp_path, monkeypatch):
+    from tahuti import deckimages
+    names = ["00---Fool.jpg", "08---Adjustment.jpg", "11 Lust.png", "18---Moon2.jpg",
+             "Atu-XIV-Art.png", "Cups-03.jpg", "Three of Swords.png", "Coins 10.jpg",
+             "Disks---Princess-of-Disks.jpg", "Wands---Prince-of-Wands.jpg",
+             "_Card-back.jpg", "_Box-Cover.jpg", "Catalog.pdf"]
+    for n in names:
+        (tmp_path / n).write_bytes(b"x")
+    got = deckimages.match_folder(tmp_path)
+    assert got == {"atu-0": "00---Fool.jpg", "atu-8": "08---Adjustment.jpg",
+                   "atu-11": "11 Lust.png", "atu-18": "18---Moon2.jpg",
+                   "atu-14": "Atu-XIV-Art.png", "cups-3": "Cups-03.jpg",
+                   "swords-3": "Three of Swords.png", "disks-10": "Coins 10.jpg",
+                   "disks-princess": "Disks---Princess-of-Disks.jpg",
+                   "wands-prince": "Wands---Prince-of-Wands.jpg", "back": "_Card-back.jpg"}
+    assert set(got) - {"back"} <= set(BY_ID)
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    saved = deckimages.save(tmp_path)
+    assert deckimages.load() == saved and saved["files"]["cups-3"] == "Cups-03.jpg"
+    deckimages.save(None)
+    assert deckimages.load() == {}
+
+
+def test_liber_al_with_chapter_numbered_verses():
+    text = ("Chapter I\nI,1: Had! The manifestation of Nuit.\nI,2: The unveiling of the company "
+            "of heaven.\nI,3: Every man and every woman is a star.\n10: Let my servants be few.\n")
+    v = lib.parse_liber_al(text)
+    assert v[(1, 1)] == "Had! The manifestation of Nuit." and v[(1, 3)].endswith("a star.")

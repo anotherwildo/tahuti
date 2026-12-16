@@ -19,9 +19,11 @@ about each card.
 - **Correspondences:** Hebrew letter, path on the Tree of Life, Sephira,
   planet or sign, and King-scale colour, with the card's place lit on a Tree
   of Life diagram.
-- **Card faces:** drawn from each card's colours, Hebrew letter and signs.
-  The published deck's paintings are under copyright, so the app doesn't
-  use them.
+- **Card faces:** symbolic placeholders drawn from each card's colours,
+  Hebrew letter and signs. The published deck's paintings are under
+  copyright, so the app doesn't ship them. If you own pictures of a deck,
+  choose **Deck › Use My Own Card Images** and pick their folder; see
+  [Your own card pictures](#your-own-card-pictures).
 - **Meanings** written for this app, following Crowley's interpretations.
 - **Spreads:**
   - one card
@@ -53,6 +55,28 @@ about each card.
 The app ships no text from Crowley's books. The books you import are
 converted to plain text and kept only on your computer, in
 `~/.local/share/tahuti/library`. Nothing is uploaded or shared.
+
+## Your own card pictures
+
+Tahuti never ships deck artwork. If you have scans or photos of a deck,
+choose **Deck › Use My Own Card Images** and pick the folder. Tahuti matches
+the files by name and shows them in place of the symbolic faces. Cards it
+can't match keep their symbolic face, and **Deck › Use Symbolic Faces**
+switches back.
+
+Names are matched loosely. These all work:
+`00 Fool.jpg`, `11---Lust.jpg`, `Atu-XIV-Art.png`, `Cups-03.jpg`,
+`Three of Swords.png`, `Queen of Disks.png`, `Coins 10.jpg` and
+`card-back.jpg`. The pictures stay where they are; Tahuti only remembers the
+folder, in `~/.local/share/tahuti/deck.json`.
+
+## Tahuti Study
+
+[`study/`](study/README.md) holds a private web edition for a single
+computer. It builds a Docker image with your own library, card pictures and
+the Thelemic Day app inside, and you use it in a browser. Nothing in this
+repository contains any book text or deck artwork; those only go into the
+image you build on your own machine.
 
 ## Install from the download (Fedora, Debian/Ubuntu or Arch)
 

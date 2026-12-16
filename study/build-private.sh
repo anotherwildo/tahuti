@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Build and start Tahuti Study, the private edition with your library inside.
+#
+#   study/build-private.sh [LIBRARY_DIR] [DECK_DIR]
+#
+# Defaults are William's folders. The image stays on this computer: never
+# push it, because it contains your books and deck pictures.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+LIBRARY_DIR="${1:-/run/media/wildo/Elements/eBooks/Esoteric}"
+DECK_DIR="${2:-$HOME/Downloads/Thoth Tarot Deck Remastered}"
+DAY_URL="${THELEMIC_DAY_URL:-https://thelemic-day.anotherwildo.workers.dev}"
+IMAGE="tahuti-study:private"
+NAME="tahuti-study"
+PORT="${PORT:-9393}"
+
+for d in "$LIBRARY_DIR" "$DECK_DIR"; do
+  [ -d "$d" ] || { echo "Folder not found: $d" >&2; exit 1; }
+done
+docker buildx version >/dev/null 2>&1 || {
+  echo "This needs Docker's buildx plugin: sudo dnf install docker-buildx-plugin" >&2; exit 1; }
+
+echo "Library: $LIBRARY_DIR"
+echo "Deck:    $DECK_DIR"
+echo "The first build reads and indexes every book; that can take a while."
+docker buildx build --load -t "$IMAGE" -f study/Dockerfile \
+  --build-context library="$LIBRARY_DIR" \
+  --build-context deck="$DECK_DIR" \
+  --build-arg THELEMIC_DAY_URL="$DAY_URL" \
+  --build-arg DAY_VERSION="${DAY_VERSION:-1}" \
+  --build-arg OCR_MODE="${OCR_MODE:-garbled}" \
+  .
+
+docker rm -f "$NAME" >/dev/null 2>&1 || true
+# Bound to 127.0.0.1 so the library is only reachable from this computer.
+docker run -d --name "$NAME" --restart unless-stopped \
+  -p "127.0.0.1:$PORT:8080" -v tahuti-study-data:/data "$IMAGE" >/dev/null
+echo "Tahuti Study is running: http://localhost:$PORT"

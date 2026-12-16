@@ -19,7 +19,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
 
 from . import library as lib
 from .cards import BY_ID, DECK, PATHS, SEPHIROTH, SUITS, Card, dignity
-from .faces import paint_back, paint_card
+from .faces import DECK_IMAGES, draw_back, draw_card
 from .journal import Journal, Reading
 from .spreads import BY_KEY, SPREADS
 from .thelemic import thelemic_date
@@ -76,7 +76,7 @@ class CardView(QWidget):
         w = min(self.width() - 4, h / CARD_RATIO)
         h = w * CARD_RATIO
         r = QRectF((self.width() - w) / 2, (self.height() - h) / 2, w, h)
-        paint_card(p, r, self.card)
+        draw_card(p, r, self.card)
 
 
 class TreeView(QWidget):
@@ -180,9 +180,9 @@ class Table(QWidget):
                 p.setBrush(Qt.NoBrush)
                 p.drawRoundedRect(rr, rr.width() * 0.06, rr.width() * 0.06)
             elif i < self.revealed:
-                paint_card(p, rr, card, selected=(i == self.selected))
+                draw_card(p, rr, card, selected=(i == self.selected))
             else:
-                paint_back(p, rr)
+                draw_back(p, rr)
             if sideways:
                 p.restore()
             p.setFont(small)
@@ -291,6 +291,14 @@ class MainWindow(QMainWindow):
         self.statusBar().addPermanentWidget(self.date_lbl)
         self._tick_date()
         QTimer(self, interval=60000, timeout=self._tick_date).start()
+        d = self.menuBar().addMenu("&Deck")
+        a = QAction("Use My Own Card Images…", self)
+        a.triggered.connect(self.choose_deck)
+        d.addAction(a)
+        self.symbolic_act = QAction("Use Symbolic Faces", self)
+        self.symbolic_act.triggered.connect(self.use_symbolic)
+        self.symbolic_act.setEnabled(DECK_IMAGES.active)
+        d.addAction(self.symbolic_act)
         m = self.menuBar().addMenu("&Help")
         a = QAction("About", self)
         a.triggered.connect(self.about)
@@ -301,11 +309,42 @@ class MainWindow(QMainWindow):
         self.date_lbl.setText(short)
         self.date_lbl.setToolTip(long)
 
+    def choose_deck(self):
+        folder = QFileDialog.getExistingDirectory(
+            self, "Choose the folder with your card images",
+            DECK_IMAGES.settings.get("folder", str(Path.home())))
+        if not folder:
+            return
+        n = DECK_IMAGES.use_folder(folder)
+        if n == 0:
+            DECK_IMAGES.use_folder(None)
+            QMessageBox.warning(self, APP_NAME, "No card pictures were recognised in that "
+                                "folder. Name them like “00 Fool.jpg”, “Cups-03.jpg” or "
+                                "“Queen of Disks.png”.")
+        else:
+            missing = 78 - n
+            QMessageBox.information(
+                self, APP_NAME, f"Matched {n} of 78 cards."
+                + (f" The other {missing} keep their symbolic faces." if missing else ""))
+        self.symbolic_act.setEnabled(DECK_IMAGES.active)
+        self._redraw_cards()
+
+    def use_symbolic(self):
+        DECK_IMAGES.use_folder(None)
+        self.symbolic_act.setEnabled(False)
+        self._redraw_cards()
+
+    def _redraw_cards(self):
+        for w in (self.table, self.big_card):
+            w.update()
+
     def about(self):
         QMessageBox.about(self, APP_NAME, f"<h3>{APP_NAME}</h3>"
                           "<p>A Thoth tarot companion: readings, correspondences and a "
                           "library of your own copies of Crowley's works.</p>"
-                          "<p>The card faces and meanings are original to this app. "
+                          "<p>The symbolic card faces and the meanings are original to "
+                          "this app. If you own a deck's pictures, choose Deck › Use My Own "
+                          "Card Images to show them instead. "
                           "Card titles and attributions follow <i>The Book of Thoth</i>. "
                           "Your books stay on your computer.</p>")
 

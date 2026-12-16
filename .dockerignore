@@ -1,0 +1,6 @@
+# Only what study/Dockerfile copies; your books come in as build contexts.
+*
+!tahuti/
+!study/app/
+!study/sourcemap/
+**/__pycache__

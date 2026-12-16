@@ -1,0 +1,98 @@
+/* Same palette as Thelemic Day: night indigo, solar gold, Ra-Hoor scarlet, moon silver */
+:root{color-scheme:dark;--bg:#0c0f2b;--panel:#151a3f;--panel2:#10143a;--line:#2a3168;--ink:#efe9da;
+  --dim:#a9a6c4;--gold:#e9b949;--red:#e0503f;--moon:#c9d3ec;--serif:"Cormorant Garamond",Georgia,"Times New Roman",serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+a{color:var(--gold)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.15}
+h1{font-size:34px;margin:0 0 8px}h2{font-size:26px;margin:0 0 10px}h3{font-size:21px;margin:18px 0 6px}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;
+  padding:10px 22px;background:#0a0d25ee;border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
+.brand{font-family:var(--serif);font-size:24px;font-weight:600;display:flex;align-items:center;gap:8px}
+.brand em{color:var(--gold);font-style:italic}.mark{width:28px;height:28px}
+.tdate{color:var(--gold);font-family:var(--serif);font-size:18px;flex:1}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:var(--dim);text-decoration:none;font-weight:600;padding:7px 12px;border-radius:9px}
+nav a[aria-current]{background:var(--panel);color:var(--gold)}
+nav a:hover{color:var(--ink)}
+main{max-width:1320px;margin:0 auto;padding:22px}
+main:focus{outline:none}
+.foot{color:var(--dim);font-size:13px;text-align:center;padding:24px}
+.card-panel,.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.muted{color:var(--dim)}.small{font-size:13px}
+button,select,input,textarea{font:inherit;color:var(--ink);background:#0b0e26;border:1px solid var(--line);
+  border-radius:9px;padding:8px 12px;min-height:38px}
+textarea{width:100%;min-height:90px}
+button{background:var(--gold);color:#1b1405;border:0;font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+mark{background:#e9b94933;color:var(--gold);padding:0 1px;border-radius:3px}
+
+/* cards */
+.tcard{position:relative;display:block;aspect-ratio:5/8;border-radius:7%/4.4%;overflow:hidden;
+  background:#111;box-shadow:0 6px 18px #0008;border:1px solid #0006;cursor:pointer}
+.tcard img{width:100%;height:100%;object-fit:cover;display:block}
+.tcard svg{width:100%;height:100%;display:block}
+.tcard.sel{outline:3px solid var(--gold);outline-offset:2px}
+.tcard.back{background:linear-gradient(135deg,#1b1440,#3a1030)}
+
+/* today */
+.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,430px);gap:22px}
+.daycards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.daycards figure{margin:0}.daycards figcaption{margin-top:8px}
+.daycards b{display:block;font-family:var(--serif);font-size:19px}
+.dayframe{width:100%;height:1500px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}
+@media(max-width:1000px){.today{grid-template-columns:1fr}.daycards{grid-template-columns:repeat(2,1fr)}}
+
+/* reading */
+.reading{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:22px}
+.table{position:relative;min-height:420px;background:radial-gradient(circle at 50% 40%,#1a2050,#0c0f2b 70%);
+  border:1px solid var(--line);border-radius:16px}
+.slot{position:absolute;text-align:center}
+.slot .lab{color:var(--dim);font-size:12.5px;margin-top:4px}
+.slot.cross .tcard{transform:rotate(90deg)}
+.dig{font-size:12px;color:var(--gold)}
+@media(max-width:1100px){.reading{grid-template-columns:1fr}}
+
+/* cards view */
+.cards{display:grid;grid-template-columns:240px 300px minmax(0,1fr);gap:22px;align-items:start}
+.clist,.folders{display:block}
+.clist{max-height:calc(100vh - 140px);overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.clist h4{margin:0;padding:8px 12px;color:var(--gold);font-size:13px;letter-spacing:.06em;text-transform:uppercase;
+  position:sticky;top:0;background:var(--panel2)}
+.clist a{display:block;padding:4px 14px;color:var(--ink);text-decoration:none;font-size:14px}
+.clist a:hover{background:#1c2250}.clist a[aria-current]{background:var(--panel);color:var(--gold)}
+.big{position:sticky;top:90px}
+dl.corr{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:8px 0 12px}
+dl.corr dt{color:var(--dim)}dl.corr dd{margin:0}
+.refs{list-style:none;padding:0;margin:0}
+.refs li{border-top:1px solid var(--line);padding:9px 0}
+.refs .src{font-family:var(--serif);font-size:18px;font-weight:600;margin-top:12px;color:var(--gold)}
+.refs .b{color:var(--dim);font-size:12.5px}
+.hit{border-top:1px solid var(--line);padding:10px 0}
+.hit .t{font-weight:600}.hit .s{color:#d8d3c4;font-size:14px;margin-top:3px}
+@media(max-width:1100px){.cards{grid-template-columns:1fr}.clist,.folders{display:block}
+.clist{max-height:260px}.big{position:static;max-width:300px}}
+
+/* library */
+.lib{display:grid;grid-template-columns:270px minmax(0,1fr);gap:22px;align-items:start}
+.folders a{display:flex;justify-content:space-between;padding:6px 12px;color:var(--ink);text-decoration:none;border-radius:8px}
+.folders a[aria-current]{background:var(--panel);color:var(--gold)}
+.folders span{color:var(--dim);font-size:12.5px}
+table.books{width:100%;border-collapse:collapse;font-size:14px}
+table.books td,table.books th{text-align:left;padding:6px 8px;border-top:1px solid var(--line);vertical-align:top}
+table.books th{color:var(--dim);font-weight:500}
+.tag{font-size:11.5px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.reader{max-width:900px;margin:0 auto}
+.reader pre{white-space:pre-wrap;font:17px/1.6 var(--serif);background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;padding:24px 28px}
+@media(max-width:900px){.lib{grid-template-columns:1fr}}
+
+/* AL */
+.verse{font-family:var(--serif);font-size:24px;line-height:1.4;color:var(--ink)}
+.journal .entry{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;border-top:1px solid var(--line);padding:16px 0}
+.journal .thumbs{display:flex;gap:8px;flex-wrap:wrap}.journal .thumbs .tcard{width:64px}
+@media(max-width:900px){.journal .entry{grid-template-columns:1fr}}

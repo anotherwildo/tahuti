@@ -149,7 +149,9 @@ def parse_liber_al(text: str) -> dict[tuple[int, int], str]:
     """Find numbered verses; a chapter starts each time numbering restarts at 1."""
     verses: dict[tuple[int, int], str] = {}
     chapter, last = 0, 0
-    pattern = re.compile(r"(?m)^\s*(\d{1,2})\.\s+(.+?)(?=^\s*\d{1,2}\.\s|\Z)", re.S)
+    # "1. Had! …", or numbered with the chapter as in "I,1: Had! …" / "10: Let …"
+    num = r"(?:(?:III|II|I)\s*[,.]\s*)?(\d{1,2})\s*[.:]"
+    pattern = re.compile(rf"(?m)^\s*{num}\s*(.+?)(?=^\s*{num}|\Z)", re.S)
     for m in pattern.finditer(text):
         n = int(m.group(1))
         if n == 1 and (chapter == 0 or last >= 20):
