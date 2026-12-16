@@ -1,12 +1,16 @@
 """Original card faces drawn from each card's correspondences (no artwork
-from the published deck is used)."""
+from the published deck is used). If you choose a folder of your own card
+pictures, those are drawn instead (see deckimages.py)."""
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (QColor, QFont, QLinearGradient, QPainter,
-                           QPainterPath, QPen, QPolygonF)
+                           QPainterPath, QPen, QPixmap, QPolygonF)
+
+from . import deckimages
 
 from .cards import KING_COLOURS, Card
 
@@ -142,3 +146,73 @@ def paint_card(p: QPainter, r: QRectF, card: Card, selected: bool = False):
 
 def element_colour(element: str) -> QColor:
     return QColor(KING_COLOURS.get(element, "#888"))
+
+
+# ------------------------------------------------------- your own pictures
+class Deck:
+    """Card pictures from a folder you chose; None means the symbolic faces."""
+
+    def __init__(self):
+        self.settings = deckimages.load()
+        self._cache: dict[str, QPixmap | None] = {}
+
+    @property
+    def active(self) -> bool:
+        return bool(self.settings.get("files"))
+
+    @property
+    def count(self) -> int:
+        return len([k for k in self.settings.get("files", {}) if k != "back"])
+
+    def use_folder(self, folder: str | None) -> int:
+        self.settings = deckimages.save(folder)
+        self._cache.clear()
+        return self.count
+
+    def pixmap(self, key: str) -> QPixmap | None:
+        if key not in self._cache:
+            name = self.settings.get("files", {}).get(key)
+            pm = QPixmap(str(Path(self.settings["folder"]) / name)) if name else None
+            self._cache[key] = pm if pm is not None and not pm.isNull() else None
+        return self._cache[key]
+
+
+DECK_IMAGES = Deck()
+
+
+def _draw_picture(p: QPainter, r: QRectF, pm: QPixmap, selected: bool = False):
+    p.save()
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setRenderHint(QPainter.SmoothPixmapTransform)
+    path = QPainterPath()
+    path.addRoundedRect(r, r.width() * 0.05, r.width() * 0.05)
+    p.setClipPath(path)
+    p.fillPath(path, QColor("#111"))
+    # keep the picture's proportions; centre it in the card's rectangle
+    s = min(r.width() / pm.width(), r.height() / pm.height())
+    w, h = pm.width() * s, pm.height() * s
+    p.drawPixmap(QRectF(r.center().x() - w / 2, r.center().y() - h / 2, w, h), pm,
+                 QRectF(pm.rect()))
+    p.setClipping(False)
+    p.setPen(QPen(QColor("#e8c25a") if selected else QColor(0, 0, 0, 160),
+                  max(1.5, r.width() / 40) if selected else max(1, r.width() / 110)))
+    p.setBrush(Qt.NoBrush)
+    p.drawPath(path)
+    p.restore()
+
+
+def draw_card(p: QPainter, r: QRectF, card: Card, selected: bool = False):
+    """Your picture of the card if you chose a deck folder, else the symbolic face."""
+    pm = DECK_IMAGES.pixmap(card.id) if DECK_IMAGES.active else None
+    if pm is not None:
+        _draw_picture(p, r, pm, selected)
+    else:
+        paint_card(p, r, card, selected)
+
+
+def draw_back(p: QPainter, r: QRectF):
+    pm = DECK_IMAGES.pixmap("back") if DECK_IMAGES.active else None
+    if pm is not None:
+        _draw_picture(p, r, pm)
+    else:
+        paint_back(p, r)

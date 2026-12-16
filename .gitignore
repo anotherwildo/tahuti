@@ -3,3 +3,6 @@ __pycache__/
 .pytest_cache/
 build/
 *.egg-info/
+
+# fetched into the Tahuti Study image at build time
+study/app/static/day/
