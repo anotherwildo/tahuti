@@ -9,7 +9,7 @@ on:
 jobs:
   rpm:
     runs-on: ubuntu-latest
-    container: fedora:latest
+    container: quay.io/fedora/fedora:latest
     steps:
       - name: Install tools
         run: dnf -y install git-core make rpm-build dnf-plugins-core

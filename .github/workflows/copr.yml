@@ -10,7 +10,7 @@ on:
 jobs:
   copr:
     runs-on: ubuntu-latest
-    container: fedora:latest
+    container: quay.io/fedora/fedora:latest
     steps:
       - name: Install tools
         run: dnf -y install copr-cli git-core
