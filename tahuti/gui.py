@@ -22,6 +22,7 @@ from .cards import BY_ID, DECK, PATHS, SEPHIROTH, SUITS, Card, dignity
 from .faces import DECK_IMAGES, draw_back, draw_card
 from .journal import Journal, Reading
 from .spreads import BY_KEY, SPREADS
+from .support import add_support_actions
 from .thelemic import thelemic_date
 
 APP_NAME = "Tahuti"
@@ -303,6 +304,7 @@ class MainWindow(QMainWindow):
         a = QAction("About", self)
         a.triggered.connect(self.about)
         m.addAction(a)
+        add_support_actions(m, self, APP_NAME)
 
     def _tick_date(self):
         short, long = thelemic_date()
