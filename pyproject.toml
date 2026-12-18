@@ -19,4 +19,4 @@ tahuti = "tahuti.gui:main"
 packages = ["tahuti"]
 
 [tool.setuptools.package-data]
-tahuti = ["icons/*.svg"]
+tahuti = ["support/*.png", "icons/*.svg"]
