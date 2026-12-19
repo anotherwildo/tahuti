@@ -55,7 +55,11 @@ def roman(n: int, lower: bool = False) -> str:
 
 
 def thelemic_date(now: datetime | None = None) -> tuple[str, str]:
-    """Return (short text with glyphs, long text with names)."""
+    """Return (short text with glyphs, long text with names).
+
+    The day of the week is taken in the time zone of `now`; dates before the
+    spring equinox of 1904 get no Anno.
+    """
     now = now or datetime.now().astimezone()
     if now.tzinfo is None:
         now = now.astimezone()
@@ -64,13 +68,22 @@ def thelemic_date(now: datetime | None = None) -> tuple[str, str]:
     sun, moon = sun_longitude(d), moon_longitude(d)
     before_equinox = utc.month < 3 or (utc.month == 3 and sun > 180)
     n = utc.year - 1904 - (1 if before_equinox else 0)
-    anno = roman(n // 22) + roman(n % 22, True)
+    anno = anno_text(n)
     ss, ms = int(sun // 30), int(moon // 30)
     sd, md = int(sun - ss * 30), int(moon - ms * 30)
     day = DAYS[now.weekday()]
     t = "\ufe0e"  # plain-text glyphs, not emoji
-    short = (f"☉{t} in {sd}° {SIGNS[ss]}{t} · ☽{t} in {md}° {SIGNS[ms]}{t} · "
-             f"Dies {day} · Anno {anno}")
-    long = (f"Sun in {sd}° {SIGN_NAMES[ss]}, Moon in {md}° {SIGN_NAMES[ms]}, "
-            f"Dies {day}, Anno {anno}")
-    return short, long
+    short = f"☉{t} in {sd}° {SIGNS[ss]}{t} · ☽{t} in {md}° {SIGNS[ms]}{t} · Dies {day}"
+    long = f"Sun in {sd}° {SIGN_NAMES[ss]}, Moon in {md}° {SIGN_NAMES[ms]}, Dies {day}"
+    if anno is None:  # before the equinox of 1904: no Anno of the New Aeon
+        return short, long
+    return short + f" · Anno {anno}", long + f", Anno {anno}"
+
+
+def anno_text(n: int) -> str | None:
+    """Year n of the Aeon (0 = from the equinox of 1904) as e.g. "Vxii"; None before it."""
+    if n < 0:
+        return None
+    if n == 0:
+        return "0"
+    return roman(n // 22) + (roman(n % 22, True) if n % 22 else "0")
