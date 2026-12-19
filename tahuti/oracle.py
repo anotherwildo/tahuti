@@ -274,6 +274,10 @@ def reading_messages(question: str, spread, items: list[dict], sources: list[Sou
         for s in sources:
             where = f", p. {s.page}" if s.page else ""
             lines.append(f"[{s.n}] {s.title}{where} (found for {s.card}): {s.text}")
+        lines.append("")
+        lines.append("Now give the reading. For each card, cite at least one of the passages "
+                     "above by its number in square brackets, like [1], right after the point "
+                     "it supports.")
     else:
         lines.append("(No passages from the querent's books were found for these cards.)")
     return [{"role": "system", "content": SYSTEM.format(words=words)},
