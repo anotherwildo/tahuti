@@ -19,7 +19,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -29,7 +29,7 @@ for _p in Path(__file__).resolve().parents[1:3]:
     if (_p / "tahuti").is_dir():
         sys.path.insert(0, str(_p))
         break
-from tahuti import deckimages  # noqa: E402
+from tahuti import deckimages, oracle  # noqa: E402
 from tahuti.cards import BY_ID, DECK, PATHS, SEPHIROTH, dignity  # noqa: E402
 from tahuti.journal import Journal, Reading  # noqa: E402
 from tahuti.spreads import BY_KEY, SPREADS  # noqa: E402
@@ -388,6 +388,92 @@ def journal_notes(rid: str, n: Notes):
 def journal_delete(rid: str):
     Journal().delete(rid)
     return {"ok": True}
+
+
+# ------------------------------------------------------- AI interpretation
+# Optional: a reading interpreted by a local model through Ollama, grounded in
+# passages from the library. Hidden in the front end when Ollama isn't running.
+OLLAMA = oracle.Ollama()
+
+
+class AiReading(BaseModel):
+    spread: str
+    cards: list[str]
+    question: str = ""
+    model: str = ""
+
+
+def study_sources(picked: list) -> list[oracle.Source]:
+    """For each card: the pages the source map points to, then the best
+    full-text matches in the core folder, as excerpts around the card's name."""
+    per, width = oracle.source_budget(len(picked))
+    out: list[oracle.Source] = []
+    seen: set = set()
+    for c in picked:
+        terms = [t for t in c.search if t] or [c.name]
+        cands = [(r["book_id"], r["page"]) for r in resolved_refs(c.id)
+                 if r.get("book_id") and r.get("page")]
+        try:
+            q = " OR ".join(f'"{t}"' for t in terms)
+            cands += [(h["book_id"], h["page"]) for h in search(q, limit=6, folder=CORE_FOLDER)]
+        except HTTPException:
+            pass
+        got = 0
+        for bid, page in cands:
+            if got >= per:
+                break
+            if (bid, page) in seen:
+                continue
+            row = DB.execute("SELECT p.text, b.title FROM pages p JOIN books b ON b.id = p.book_id "
+                             "WHERE p.book_id = ? AND p.page = ?", (bid, page)).fetchone()
+            if not row or len((row["text"] or "").strip()) < 80:
+                continue
+            seen.add((bid, page))
+            got += 1
+            out.append(oracle.Source(len(out) + 1, row["title"], page,
+                                     oracle.excerpt(row["text"], terms, width), c.name, bid))
+    return out
+
+
+@app.get("/api/ai/status")
+def ai_status():
+    return OLLAMA.status()
+
+
+@app.post("/api/ai/reading")
+def ai_reading(r: AiReading):
+    s = BY_KEY.get(r.spread)
+    if not s:
+        raise HTTPException(404, "No such spread")
+    picked = [BY_ID.get(cid) for cid in r.cards]
+    if not picked or None in picked or len(picked) != len(s.positions):
+        raise HTTPException(400, "Those cards don't fit that spread")
+    st = OLLAMA.status()
+    model = OLLAMA.pick(st["models"], r.model)
+    if not model:
+        raise HTTPException(503, f"Ollama isn't reachable at {OLLAMA.url}, or has no chat models")
+    items = []
+    for i, c in enumerate(picked):
+        d = None
+        if s.dignities:
+            d = dignity(c, picked[i - 1] if i > 0 else None,
+                        picked[i + 1] if i + 1 < len(picked) else None)
+        label, meaning = s.positions[i][0], s.positions[i][1]
+        items.append({"card": c, "label": label, "meaning": meaning, "dignity": d})
+    sources = study_sources(picked)
+    msgs = oracle.reading_messages(r.question, s, items, sources, thelemic_date(datetime.now(TZ))[0])
+
+    def stream():
+        yield json.dumps({"model": model, "sources": [x.as_dict() for x in sources]}) + "\n"
+        try:
+            for piece in OLLAMA.chat_stream(msgs, model):
+                yield json.dumps({"t": piece}) + "\n"
+        except oracle.OllamaError as e:
+            yield json.dumps({"error": str(e)}) + "\n"
+        yield json.dumps({"done": True}) + "\n"
+
+    return StreamingResponse(stream(), media_type="application/x-ndjson",
+                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
 
 @app.get("/api/status")

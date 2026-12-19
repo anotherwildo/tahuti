@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import html
+import re
 import secrets
 import sys
 from datetime import datetime
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, QUrl, Signal
+from PySide6.QtCore import QPointF, QRectF, QSettings, Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPalette, QPen
 from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
                                QDialogButtonBox, QFileDialog, QHBoxLayout,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog,
                                QVBoxLayout, QWidget)
 
 from . import library as lib
+from . import oracle
 from .cards import BY_ID, DECK, PATHS, SEPHIROTH, SUITS, Card, dignity
 from .faces import DECK_IMAGES, draw_back, draw_card
 from .journal import Journal, Reading
@@ -273,6 +275,171 @@ class PassageDialog(QDialog):
         lay.addWidget(bb)
 
 
+# ------------------------------------------------------ AI interpretation
+class _AiProbe(QThread):
+    """Asks Ollama which models it has, off the interface thread."""
+    done = Signal(dict)
+
+    def __init__(self, client: oracle.Ollama, parent=None):
+        super().__init__(parent)
+        self.client = client
+
+    def run(self):
+        self.done.emit(self.client.status())
+
+
+class _AiStream(QThread):
+    piece = Signal(str)
+    failed = Signal(str)
+
+    def __init__(self, client: oracle.Ollama, messages: list, model: str, parent=None):
+        super().__init__(parent)
+        self.client, self.messages, self.model = client, messages, model
+
+    def run(self):
+        try:
+            for t in self.client.chat_stream(self.messages, self.model):
+                if self.isInterruptionRequested():
+                    break
+                self.piece.emit(t)
+        except oracle.OllamaError as e:
+            self.failed.emit(str(e))
+
+
+def desktop_sources(lib_: lib.Library, cards: list) -> list[oracle.Source]:
+    """For each card, the best passages naming it in the imported books."""
+    per, width = oracle.source_budget(len(cards))
+    out, seen = [], set()
+    for c in cards:
+        terms = [t for t in c.search if t] or [c.name]
+        got = 0
+        for _, ps in lib_.search(terms, limit=per * 4):
+            if got >= per:
+                break
+            if (ps.book, ps.index) in seen or len(ps.text) < 80:
+                continue
+            seen.add((ps.book, ps.index))
+            got += 1
+            b = lib_.book(ps.book)
+            out.append(oracle.Source(len(out) + 1, b.title if b else "?", ps.page,
+                                     oracle.excerpt(ps.text, terms, width), c.name, ps.book,
+                                     ps.index))
+    return out
+
+
+def interp_html(text: str, sources: list[oracle.Source], done: bool) -> str:
+    e = html.escape
+    src = {s.n: s for s in sources}
+
+    def cite(m):
+        s_ = src.get(int(m.group(1)))
+        return (f"<a href='passage:{s_.book_id}:{s_.index}'>[{s_.n}]</a>" if s_ else m.group(0))
+
+    paras = [p.strip() for p in e(text).split("\n\n") if p.strip()]
+    out = []
+    for p in paras:
+        p = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", p).replace("\n", "<br>")
+        p = re.sub(r"\[(\d+)\]", cite, p)
+        out.append(f"<p>{p}</p>")
+    if done:
+        cited = {int(n) for n in re.findall(r"\[(\d+)\]", text)}
+        used = [x for x in sources if x.n in cited]
+        if used:
+            out.append("<h3>Sources</h3>")
+            out += [f"<p style='color:#b9b2c6'>[{x.n}] <a href='passage:{x.book_id}:{x.index}'>"
+                    f"{e(x.title)}</a>{f', p. {x.page}' if x.page else ''} · for {e(x.card)}</p>"
+                    for x in used]
+    return "".join(out) or "<p style='color:#8a8496'>Reading the passages in your books…</p>"
+
+
+class InterpretDialog(QDialog):
+    """Streams a reading's interpretation from Ollama, and saves it as notes."""
+
+    def __init__(self, win: "MainWindow", messages: list, sources: list, status: dict):
+        super().__init__(win)
+        self.win, self.messages, self.sources = win, messages, sources
+        self.text, self.error, self.worker = "", "", None
+        self.setAttribute(Qt.WA_DeleteOnClose)
+        self.setWindowTitle("Interpretation")
+        self.resize(640, 720)
+        lay = QVBoxLayout(self)
+        top = QHBoxLayout()
+        self.model = QComboBox()
+        self.model.addItems(status["models"])
+        self.model.setCurrentText(win.settings_model() or status["model"])
+        self.model.currentTextChanged.connect(win.set_settings_model)
+        self.go = QPushButton("Stop")
+        self.go.clicked.connect(self.toggle)
+        top.addWidget(QLabel("Model"))
+        top.addWidget(self.model, 1)
+        top.addWidget(self.go)
+        lay.addLayout(top)
+        self.view = QTextBrowser()
+        self.view.setOpenLinks(False)
+        self.view.anchorClicked.connect(win._link)
+        lay.addWidget(self.view, 1)
+        self.note = QLabel("Interpreted on this computer by your local model. It can be wrong; "
+                           "the cited passages are from your own books.")
+        self.note.setWordWrap(True)
+        self.note.setForegroundRole(QPalette.PlaceholderText)
+        lay.addWidget(self.note)
+        bb = QDialogButtonBox(QDialogButtonBox.Close)
+        self.save = bb.addButton("Save to journal", QDialogButtonBox.AcceptRole)
+        self.save.setEnabled(False)
+        self.save.clicked.connect(self.save_notes)
+        bb.rejected.connect(self.close)
+        lay.addWidget(bb)
+        self.start()
+
+    def start(self):
+        self.text, self.error = "", ""
+        self.save.setEnabled(False)
+        self.go.setText("Stop")
+        self.worker = _AiStream(self.win.ai, self.messages, self.model.currentText(), self)
+        self.worker.piece.connect(self._piece)
+        self.worker.failed.connect(self._failed)
+        self.worker.finished.connect(self._finished)
+        self.worker.start()
+        self._paint(False)
+
+    def toggle(self):
+        if self.worker and self.worker.isRunning():
+            self.worker.requestInterruption()
+        else:
+            self.start()
+
+    def _piece(self, t: str):
+        self.text += t
+        self._paint(False)
+
+    def _failed(self, msg: str):
+        self.error = msg
+
+    def _finished(self):
+        self.go.setText("Interpret again")
+        self.save.setEnabled(bool(self.text.strip()))
+        self._paint(True)
+
+    def _paint(self, done: bool):
+        err = (f"<p style='color:#e0503f'>{html.escape(self.error)}</p>" if self.error else "")
+        self.view.setHtml(err + interp_html(self.text, self.sources, done))
+        bar = self.view.verticalScrollBar()
+        if not done:
+            bar.setValue(bar.maximum())
+
+    def save_notes(self):
+        notes = oracle.notes_text(self.text, self.sources, self.model.currentText())
+        self.win.save_interpretation(notes)
+        self.save.setEnabled(False)
+        self.save.setText("Saved")
+
+    def closeEvent(self, ev):
+        if self.worker and self.worker.isRunning():
+            self.worker.requestInterruption()
+            self.worker.wait(3000)
+        super().closeEvent(ev)
+
+
 # ------------------------------------------------------------ main window
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -280,6 +447,8 @@ class MainWindow(QMainWindow):
         self.lib = lib.Library()
         self.journal = Journal()
         self.current_reading: Reading | None = None
+        self.ai = oracle.Ollama()
+        self.ai_status: dict = {"available": False, "models": [], "model": ""}
         self.setWindowTitle(APP_NAME)
         self.setWindowIcon(app_icon())
         self.resize(1280, 820)
@@ -310,6 +479,60 @@ class MainWindow(QMainWindow):
         a.triggered.connect(self.about)
         m.addAction(a)
         add_support_actions(m, self, APP_NAME)
+        self.check_ai()
+
+    # ------------------------------------------------------------- ollama
+    def check_ai(self):
+        """Look for Ollama in the background; the Interpret button shows if it's there."""
+        if getattr(self, "_probe", None) and self._probe.isRunning():
+            return
+        self._probe = _AiProbe(self.ai, self)
+        self._probe.done.connect(self._ai_checked)
+        self._probe.start()
+
+    def _ai_checked(self, st: dict):
+        self.ai_status = st
+        self.interp_btn.setVisible(st["available"])
+        self.interp_btn.setToolTip(f"Interpret the reading with {st['model']} through Ollama, "
+                                   "using passages from your library" if st["available"] else "")
+
+    def settings_model(self) -> str:
+        return str(QSettings(APP_ID, APP_ID).value("ollama/model", "") or "")
+
+    def set_settings_model(self, name: str):
+        QSettings(APP_ID, APP_ID).setValue("ollama/model", name)
+
+    def interpret(self):
+        cards, s = self.table.cards, self.table.spread
+        if not cards or self.table.revealed < len(cards):
+            return
+        if not self.ai_status["available"]:
+            self.check_ai()
+            QMessageBox.information(self, APP_NAME, "Ollama isn't running, or has no models. "
+                                    "Start it (systemctl start ollama) and pull a model, such as "
+                                    "“ollama pull qwen3:8b”.")
+            return
+        items = [{"card": c, "label": s.positions[i][0], "meaning": s.positions[i][1],
+                  "dignity": self._dignity(i)} for i, c in enumerate(cards)]
+        sources = desktop_sources(self.lib, cards)
+        msgs = oracle.reading_messages(self.question.text(), s, items, sources,
+                                       thelemic_date()[0])
+        InterpretDialog(self, msgs, sources, self.ai_status).show()
+
+    def save_interpretation(self, notes: str):
+        r = self.current_reading
+        if r is None:
+            r = Reading(datetime.now().isoformat(timespec="minutes"), thelemic_date()[0],
+                        self.question.text().strip(), self.table.spread.key,
+                        [c.id for c in self.table.cards], notes)
+            self.journal.add(r)
+            self.current_reading = r
+            self.save_btn.setEnabled(False)
+        else:
+            r.notes = (r.notes.rstrip() + "\n\n" + notes).strip()
+            self.journal.save()
+        self._fill_journal()
+        self.statusBar().showMessage("Saved the interpretation to your journal", 3000)
 
     def _tick_date(self):
         short, long = thelemic_date()
@@ -395,7 +618,12 @@ class MainWindow(QMainWindow):
         self.save_btn = QPushButton("Save to journal")
         self.save_btn.setEnabled(False)
         self.save_btn.clicked.connect(self.save_reading)
-        for x in (QLabel("Spread"), self.spread_combo, self.question, draw, self.save_btn):
+        self.interp_btn = QPushButton("Interpret")
+        self.interp_btn.setEnabled(False)
+        self.interp_btn.setVisible(False)
+        self.interp_btn.clicked.connect(self.interpret)
+        for x in (QLabel("Spread"), self.spread_combo, self.question, draw, self.save_btn,
+                  self.interp_btn):
             bar.addWidget(x, 1 if x is self.question else 0)
         lay.addLayout(bar)
         self.spread_about = QLabel()
@@ -422,6 +650,7 @@ class MainWindow(QMainWindow):
         self.table.selected = -1
         self.spread_about.setText(s.about)
         self.save_btn.setEnabled(False)
+        self.interp_btn.setEnabled(False)
         self.reading_info.setHtml(
             "<p style='color:#8a8496'>Think of your question, then press "
             "<b>Shuffle and draw</b>. Click any card to read about it.</p>")
@@ -435,6 +664,7 @@ class MainWindow(QMainWindow):
         self.table.revealed = 0
         self.table.selected = -1
         self.save_btn.setEnabled(True)
+        self.interp_btn.setEnabled(False)
         self.current_reading = None
         self._reveal_timer = QTimer(self, interval=260)
         self._reveal_timer.timeout.connect(self._reveal_next)
@@ -446,6 +676,7 @@ class MainWindow(QMainWindow):
         self.table.update()
         if self.table.revealed >= len(self.table.cards):
             self._reveal_timer.stop()
+            self.interp_btn.setEnabled(True)
             self._show_summary()
 
     def _dignity(self, i: int):
@@ -524,6 +755,7 @@ class MainWindow(QMainWindow):
             return
         r.notes = notes
         self.journal.add(r)
+        self.current_reading = r
         self._fill_journal()
         self.save_btn.setEnabled(False)
         self.statusBar().showMessage("Saved to your journal", 3000)

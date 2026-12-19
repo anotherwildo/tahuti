@@ -96,3 +96,8 @@ table.books th{color:var(--dim);font-weight:500}
 .journal .entry{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;border-top:1px solid var(--line);padding:16px 0}
 .journal .thumbs{display:flex;gap:8px;flex-wrap:wrap}.journal .thumbs .tcard{width:64px}
 @media(max-width:900px){.journal .entry{grid-template-columns:1fr}}
+/* AI interpretation */
+.ai{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.ai .interp{margin-top:12px}.ai .interp p{margin:0 0 .8em}
+.ai a.cite{text-decoration:none;font-size:.85em;vertical-align:super;line-height:0}
+.ai .srcs{padding-left:1.4em}.ai h3{margin-top:12px}

@@ -44,7 +44,10 @@ docker buildx build --load --network host -t "$IMAGE" -f study/Dockerfile \
   .
 
 docker rm -f "$NAME" >/dev/null 2>&1 || true
-# Bound to 127.0.0.1 so the library is only reachable from this computer.
-docker run -d --name "$NAME" --restart unless-stopped \
-  -p "127.0.0.1:$PORT:8080" -v tahuti-study-data:/data "$IMAGE" >/dev/null
+# On the host's network so it can reach Ollama at 127.0.0.1:11434 for the
+# optional AI interpretations, but listening only on 127.0.0.1, so the library
+# is still reachable only from this computer.
+docker run -d --name "$NAME" --restart unless-stopped --network host \
+  -e HOST=127.0.0.1 -e PORT="$PORT" -e OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}" \
+  -v tahuti-study-data:/data "$IMAGE" >/dev/null
 echo "Tahuti Study is running: http://localhost:$PORT"

@@ -77,6 +77,17 @@ listens on this computer, not your network. Set `PORT` to use another port.
 docker cp ~/.local/share/tahuti/journal.json tahuti-study:/data/tahuti/journal.json
 ```
 
+### Interpretations with Ollama
+
+If Ollama is running on this computer, a finished reading shows **Interpret
+with Ollama**. The interpretation draws on the pages the source map gives for
+each card and the best matches in the Thelema & Crowley folder, and cites
+them; each citation opens the page. Saving the reading keeps it in the notes.
+
+The container uses the host's network so it can reach Ollama at
+`127.0.0.1:11434`, and listens only on `127.0.0.1:$PORT`, so it's still
+private to this computer. Set `OLLAMA_URL` for another server.
+
 ## Files
 
 - `Dockerfile`: your library, deck pictures and Thelemic Day come in as

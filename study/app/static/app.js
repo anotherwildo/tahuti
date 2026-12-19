@@ -63,8 +63,10 @@ async function reading(){
   $("#draw").onclick = async () => { current = await api(`/api/draw?spread=${sel.value}`); current.revealed = 0; current.question = $("#q").value; selected = -1; lay(); revealNext(); };
   $("#reveal").onclick = () => revealNext();
   $("#save").onclick = async () => {
-    await api("/api/journal", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question: $("#q").value, spread: current.spread, cards: current.cards.map(x => x.card.id) }) });
+    const a = current.ai, notes = a && a.text && !a.running ? aiNotes(a) : "";
+    const rd = await api("/api/journal", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: $("#q").value, spread: current.spread, cards: current.cards.map(x => x.card.id), notes }) });
+    current.savedId = rd.id; current.savedNotes = !!notes;
     $("#save").textContent = "Saved"; $("#save").disabled = true; };
   function revealNext(){ if (!current) return; current.revealed = Math.min(current.revealed + 1, current.cards.length);
     if (current.revealed === current.cards.length){ $("#reveal").disabled = true; $("#save").disabled = false; $("#save").textContent = "Save to journal"; }
@@ -94,8 +96,84 @@ function layout(s){
 }
 function summary(s){
   $("#side").innerHTML = `<h2>The reading</h2><p class="muted small">${esc(current.thelemic)}</p>${current.question ? `<p><i>${esc(current.question)}</i></p>` : ""}
-   <ol style="padding-left:1.2em">${current.cards.map((x, i) => `<li><b>${esc(s.positions[i].label)}</b>: <a href="#" data-i="${i}">${esc(x.card.name)}</a>${x.dignity ? ` <span class="dig">(${esc(x.dignity[0])})</span>` : ""}</li>`).join("")}</ol>`;
+   <ol style="padding-left:1.2em">${current.cards.map((x, i) => `<li><b>${esc(s.positions[i].label)}</b>: <a href="#" data-i="${i}">${esc(x.card.name)}</a>${x.dignity ? ` <span class="dig">(${esc(x.dignity[0])})</span>` : ""}</li>`).join("")}</ol>${aiPanel()}`;
   $("#side").querySelectorAll("a[data-i]").forEach(a => a.onclick = e => { e.preventDefault(); selected = +a.dataset.i; layout(s); side(s, selected); });
+  wireAi();
+  if (!current.ai) aiCheck().then(() => { if (current && selected < 0 && !$(".ai") && AI?.available && $("#side ol")) summary(s); });
+}
+
+/* ---------- AI interpretation through Ollama (optional: hidden without it) ---------- */
+let AI = null, aiChecked = 0;
+async function aiCheck(){
+  if (Date.now() - aiChecked < 30000) return AI;
+  aiChecked = Date.now();
+  try { AI = await api("/api/ai/status"); } catch (e) { AI = null; }
+  return AI;
+}
+const aiLink = s => `#/read/${encodeURIComponent(s.book_id)}/${s.page}`;
+const aiCited = (a, text) => { const n = new Set([...text.matchAll(/\[(\d+)\]/g)].map(m => +m[1])); return a.sources.filter(s => n.has(s.n)); };
+function aiHtml(a){
+  const src = Object.fromEntries(a.sources.map(s => [s.n, s]));
+  return esc(a.text).split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${p
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>")
+    .replace(/\[(\d+)\]/g, (m, n) => src[n] ? `<a class="cite" href="${aiLink(src[n])}" title="${esc(src[n].title)}, p. ${src[n].page}">[${n}]</a>` : m)}</p>`).join("");
+}
+function aiBody(a){
+  const used = a.running ? [] : aiCited(a, a.text);
+  return (a.error ? `<p class="dig">${esc(a.error)}</p>` : "")
+    + (a.text ? `<div class="interp">${aiHtml(a)}</div>` : a.running ? `<p class="muted">Reading the passages in your books…</p>` : "")
+    + (used.length ? `<h3>Sources</h3><ol class="small srcs">${used.map(s => `<li value="${s.n}"><a href="${aiLink(s)}">${esc(s.title)}</a> <span class="muted">p. ${s.page} · for ${esc(s.card)}</span></li>`).join("")}</ol>` : "")
+    + (a.text && !a.running ? `<p class="muted small">Interpreted by ${esc(a.model)} on this computer. ${current?.savedId ? "Added to the saved reading's notes." : "Saving the reading keeps it in the notes."}</p>` : "");
+}
+function aiNotes(a){
+  const used = aiCited(a, a.text);
+  return a.text.trim() + (used.length ? "\n\nSources:\n" + used.map(s => `[${s.n}] ${s.title}, p. ${s.page}`).join("\n") : "")
+    + `\n\n(Interpreted by ${a.model} through Ollama.)`;
+}
+function aiPanel(){
+  const a = current.ai;
+  if (!AI?.available && !a) return "";
+  const models = AI?.models || [], chosen = localStorage.getItem("aiModel");
+  const pick = models.includes(chosen) ? chosen : AI?.model;
+  return `<div class="ai"><div class="row">
+    <button id="interp">${a?.running ? "Stop" : a?.text ? "Interpret again" : "Interpret with Ollama"}</button>
+    ${models.length > 1 ? `<select id="aimodel" title="Model">${models.map(m => `<option ${m === pick ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>` : `<span class="muted small">${esc(pick || "")}</span>`}</div>
+    <div id="aiout">${a ? aiBody(a) : ""}</div></div>`;
+}
+function wireAi(){
+  const b = $("#interp"); if (!b) return;
+  const m = $("#aimodel"); if (m) m.onchange = () => localStorage.setItem("aiModel", m.value);
+  b.onclick = () => current.ai?.running ? current.ai.ctrl.abort() : interpret();
+}
+async function interpret(){
+  const reading = current;
+  const a = reading.ai = { running: true, text: "", sources: [], model: "", error: "", ctrl: new AbortController() };
+  const paint = () => { if (current === reading && selected < 0 && $("#aiout")){ $("#aiout").innerHTML = aiBody(a); $("#interp").textContent = a.running ? "Stop" : "Interpret again"; } };
+  paint();
+  try {
+    const r = await fetch("/api/ai/reading", { method: "POST", headers: { "Content-Type": "application/json" }, signal: a.ctrl.signal,
+      body: JSON.stringify({ spread: reading.spread, cards: reading.cards.map(x => x.card.id), question: reading.question || "",
+        model: $("#aimodel")?.value || localStorage.getItem("aiModel") || "" }) });
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || r.statusText);
+    const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+    for (;;){
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i; while ((i = buf.indexOf("\n")) >= 0){
+        const line = buf.slice(0, i); buf = buf.slice(i + 1); if (!line.trim()) continue;
+        const m = JSON.parse(line);
+        if (m.sources){ a.sources = m.sources; a.model = m.model; }
+        if (m.t) a.text += m.t;
+        if (m.error) a.error = m.error;
+      }
+      paint();
+    }
+  } catch (e) { if (e.name !== "AbortError") a.error = e.message; else if (a.text) a.text += " …"; }
+  a.running = false;
+  if (reading.savedId && a.text && !reading.savedNotes){
+    try { await api(`/api/journal/${reading.savedId}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ notes: aiNotes(a) }) }); reading.savedNotes = true; } catch (e) {}
+  }
+  paint();
 }
 async function side(s, i){
   const it = current.cards[i], c = await api(`/api/card/${it.card.id}?hits=4`);
