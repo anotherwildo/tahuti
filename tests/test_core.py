@@ -50,7 +50,21 @@ def test_thelemic_date_matches_site_rule():
     short, long = thelemic_date(datetime(2026, 12, 4, 23, 0, tzinfo=timezone.utc))
     assert "Anno Vxii" in short and "♐" in short and "Sagittarius" in long
     assert "Anno Vxi" in thelemic_date(datetime(2026, 3, 1, tzinfo=timezone.utc))[0]
-    assert "Anno 0" in thelemic_date(datetime(1904, 4, 8, 12, tzinfo=timezone.utc))[0]
+    assert thelemic_date(datetime(1904, 4, 8, 12, tzinfo=timezone.utc))[0].endswith("Anno 0")
+
+
+def test_thelemic_date_calculator_rules():
+    from zoneinfo import ZoneInfo
+    # Before the equinox of 1904 there is no Anno.
+    short, long = thelemic_date(datetime(1875, 10, 12, 23, 30, tzinfo=ZoneInfo("Europe/London")))
+    assert "Anno" not in short and "Anno" not in long and "Dies Martis" in short
+    # The day of the week follows the chosen zone: Friday evening in New York is Saturday in Tokyo.
+    t = datetime(2026, 12, 19, 0, 30, tzinfo=timezone.utc)
+    assert "Dies Veneris" in thelemic_date(t.astimezone(ZoneInfo("America/New_York")))[0]
+    assert "Dies Saturni" in thelemic_date(t.astimezone(ZoneInfo("Asia/Tokyo")))[0]
+    # Each 22nd year begins a new cycle with year 0.
+    assert thelemic_date(datetime(2014, 6, 1, tzinfo=timezone.utc))[0].endswith("Anno V0")
+    assert thelemic_date(datetime(1909, 6, 1, tzinfo=timezone.utc))[0].endswith("Anno 0v")
 
 
 @pytest.fixture

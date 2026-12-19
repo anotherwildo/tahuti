@@ -47,6 +47,10 @@ about each card.
   - Each saved reading is stamped with the date and the **Thelemic date**,
     for example ☉ in 12° ♐ · ☽ in 27° ♎ · Dies Veneris · Anno Vxii.
   - Add notes to any reading, and export the whole journal to Markdown.
+- **Thelemic date calculator** (**Tools › Thelemic Date Calculator**): the
+  Thelemic date of any moment in any time zone, such as a birthday or the
+  date of a ritual. The day of the week follows the time zone you choose, and
+  dates before the spring equinox of 1904 are shown without an Anno.
 
 ![Tree of Life spread](docs/screenshot-tree.png)
 
@@ -105,6 +109,7 @@ pip install pytest && python3 -m pytest
 - `tahuti/library.py`: importing, searching and Liber AL verses
 - `tahuti/faces.py`: drawing the card faces
 - `tahuti/thelemic.py`: the Thelemic date
+- `tahuti/calculator.py`: the Thelemic date calculator window
 - `tahuti/gui.py`: the interface
 
 ## License

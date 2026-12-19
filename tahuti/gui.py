@@ -23,6 +23,7 @@ from .faces import DECK_IMAGES, draw_back, draw_card
 from .journal import Journal, Reading
 from .spreads import BY_KEY, SPREADS
 from .support import add_support_actions
+from .calculator import CalculatorDialog
 from .thelemic import thelemic_date
 
 APP_NAME = "Tahuti"
@@ -300,6 +301,10 @@ class MainWindow(QMainWindow):
         self.symbolic_act.triggered.connect(self.use_symbolic)
         self.symbolic_act.setEnabled(DECK_IMAGES.active)
         d.addAction(self.symbolic_act)
+        t = self.menuBar().addMenu("&Tools")
+        a = QAction("Thelemic Date Calculator…", self)
+        a.triggered.connect(self.open_calculator)
+        t.addAction(a)
         m = self.menuBar().addMenu("&Help")
         a = QAction("About", self)
         a.triggered.connect(self.about)
@@ -310,6 +315,9 @@ class MainWindow(QMainWindow):
         short, long = thelemic_date()
         self.date_lbl.setText(short)
         self.date_lbl.setToolTip(long)
+
+    def open_calculator(self):
+        CalculatorDialog(self).exec()
 
     def choose_deck(self):
         folder = QFileDialog.getExistingDirectory(
