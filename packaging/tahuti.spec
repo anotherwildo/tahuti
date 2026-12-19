@@ -1,6 +1,6 @@
 # Built on Fedora Copr. The version comes from pyproject.toml (see .copr/Makefile);
 # the fallback below is only used for a manual rpmbuild.
-%global fallback_version 0.2.0
+%global fallback_version 0.3.0
 
 Name:           tahuti
 Version:        %{?pkg_version}%{!?pkg_version:%{fallback_version}}
@@ -53,6 +53,12 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/scalable/apps/tahuti.svg
 
 %changelog
+* Sat Dec 19 2026 anotherwildo - 0.3.0-1
+- Interpret readings with a local model through Ollama, citing passages from your
+  own books (optional: the Interpret button appears only when Ollama is running)
+- Tahuti Study: Interpret with Ollama; runs on the host network, listening only
+  on 127.0.0.1
+
 * Sat Dec 19 2026 anotherwildo - 0.2.0-1
 - Tools › Thelemic Date Calculator: the Thelemic date of any moment in any time zone
 - No Anno for dates before the spring equinox of 1904; Anno 0 written as "0"
