@@ -1,6 +1,6 @@
 # Built on Fedora Copr. The version comes from pyproject.toml (see .copr/Makefile);
 # the fallback below is only used for a manual rpmbuild.
-%global fallback_version 0.1.0
+%global fallback_version 0.2.0
 
 Name:           tahuti
 Version:        %{?pkg_version}%{!?pkg_version:%{fallback_version}}
@@ -53,5 +53,9 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/scalable/apps/tahuti.svg
 
 %changelog
+* Sat Dec 19 2026 anotherwildo - 0.2.0-1
+- Tools › Thelemic Date Calculator: the Thelemic date of any moment in any time zone
+- No Anno for dates before the spring equinox of 1904; Anno 0 written as "0"
+
 * Wed Dec 09 2026 anotherwildo - 0.1.0-1
 - First RPM package, built on Fedora Copr
