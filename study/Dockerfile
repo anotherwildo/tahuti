@@ -40,4 +40,7 @@ ENV XDG_DATA_HOME=/data TZ=America/New_York PYTHONUNBUFFERED=1
 VOLUME /data
 EXPOSE 8080
 WORKDIR /app
-CMD ["python", "-m", "uvicorn", "--app-dir", "/app/app", "server:app", "--host", "0.0.0.0", "--port", "8080"]
+# HOST and PORT let it run on the host's network (to reach Ollama there) while
+# still listening only on 127.0.0.1; see build-private.sh.
+ENV HOST=0.0.0.0 PORT=8080
+CMD ["sh", "-c", "exec python -m uvicorn --app-dir /app/app server:app --host \"$HOST\" --port \"$PORT\""]

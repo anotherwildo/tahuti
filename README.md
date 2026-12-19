@@ -54,6 +54,27 @@ about each card.
 
 ![Tree of Life spread](docs/screenshot-tree.png)
 
+## Interpretations with a local AI (optional)
+
+If [Ollama](https://ollama.com) is running on your computer, the Reading tab
+gets an **Interpret** button. It finds passages that name each card in your
+imported books, gives them to your local model with the cards, positions and
+dignities, and writes a reading that cites those passages as [1], [2] and so
+on. Click a citation to open the passage. **Save to journal** keeps the
+interpretation and its sources in the reading's notes.
+
+Everything stays on your computer. Without Ollama the button simply doesn't
+appear. To set it up:
+
+```bash
+sudo dnf install ollama          # or see ollama.com
+sudo systemctl enable --now ollama
+ollama pull qwen3:8b             # or qwen3:4b on smaller graphics cards
+```
+
+`OLLAMA_URL` points Tahuti at another Ollama server, and `TAHUTI_MODEL` picks
+the default model; you can also choose the model in the interpretation window.
+
 ## Your books stay yours
 
 The app ships no text from Crowley's books. The books you import are
