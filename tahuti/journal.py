@@ -2,17 +2,15 @@
 from __future__ import annotations
 
 import json
-import os
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .paths import data_dir
+
 
 def journal_path() -> Path:
-    base = Path(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"))
-    p = base / "tahuti"
-    p.mkdir(parents=True, exist_ok=True)
-    return p / "journal.json"
+    return data_dir() / "journal.json"
 
 
 @dataclass
@@ -30,14 +28,14 @@ class Journal:
     def __init__(self):
         self.readings: list[Reading] = []
         try:
-            self.readings = [Reading(**r) for r in json.loads(journal_path().read_text())]
+            self.readings = [Reading(**r) for r in json.loads(journal_path().read_text(encoding="utf-8"))]
         except (FileNotFoundError, json.JSONDecodeError, TypeError):
             self.readings = []
 
     def save(self):
         tmp = journal_path().with_suffix(".tmp")
         tmp.write_text(json.dumps([asdict(r) for r in self.readings], indent=1,
-                                  ensure_ascii=False))
+                                  ensure_ascii=False), encoding="utf-8")
         tmp.replace(journal_path())
 
     def add(self, r: Reading):

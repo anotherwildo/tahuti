@@ -1,7 +1,6 @@
 # Tahuti
 
-A **Thoth tarot** companion for Linux, built with Qt for Fedora with KDE
-Plasma. It gives readings, shows the full correspondences of every card, and
+A **Thoth tarot** companion for Linux, macOS and Windows, built with Qt. It gives readings, shows the full correspondences of every card, and
 searches **your own copies** of Aleister Crowley's books for the passages
 about each card.
 
@@ -64,7 +63,8 @@ on. Click a citation to open the passage. **Save to journal** keeps the
 interpretation and its sources in the reading's notes.
 
 Everything stays on your computer. Without Ollama the button simply doesn't
-appear. To set it up:
+appear. On a Mac or Windows PC, install it from [ollama.com](https://ollama.com) and run
+`ollama pull qwen3:8b`. On Linux:
 
 ```bash
 sudo dnf install ollama          # or see ollama.com
@@ -79,7 +79,8 @@ the default model; you can also choose the model in the interpretation window.
 
 The app ships no text from Crowley's books. The books you import are
 converted to plain text and kept only on your computer, in
-`~/.local/share/tahuti/library`. Nothing is uploaded or shared.
+`~/.local/share/tahuti/library` (on a Mac, `~/Library/Application Support/tahuti/library`;
+on Windows, `%APPDATA%\tahuti\library`). Nothing is uploaded or shared.
 
 ## Your own card pictures
 
@@ -93,7 +94,7 @@ Names are matched loosely. These all work:
 `00 Fool.jpg`, `11---Lust.jpg`, `Atu-XIV-Art.png`, `Cups-03.jpg`,
 `Three of Swords.png`, `Queen of Disks.png`, `Coins 10.jpg` and
 `card-back.jpg`. The pictures stay where they are; Tahuti only remembers the
-folder, in `~/.local/share/tahuti/deck.json`.
+folder, in `deck.json` next to your library.
 
 ## Tahuti Study
 
@@ -102,6 +103,21 @@ computer. It builds a Docker image with your own library, card pictures and
 the Thelemic Day app inside, and you use it in a browser. Nothing in this
 repository contains any book text or deck artwork; those only go into the
 image you build on your own machine.
+
+## Install on macOS or Windows
+
+Download it from the [latest release](https://github.com/anotherwildo/tahuti/releases)
+that has a Mac or Windows file:
+
+- **Mac:** `Tahuti-…-macOS-Apple-Silicon.dmg` (M1 or later) or
+  `Tahuti-…-macOS-Intel.dmg`. Open it and drag Tahuti to Applications.
+- **Windows 10 or 11:** run `Tahuti-…-Windows-Setup.exe`.
+
+Until the downloads are signed, your system warns you the first time:
+
+- **Mac:** open Tahuti once, then go to **System Settings > Privacy & Security**
+  and click **Open Anyway**.
+- **Windows:** click **More info**, then **Run anyway**.
 
 ## Install from the download (Fedora, Debian/Ubuntu or Arch)
 
@@ -170,6 +186,8 @@ doesn't shadow the packaged one.
 1. Bump `version` in `pyproject.toml` and add an entry to `%changelog` in
    `packaging/tahuti.spec`.
 2. Commit, then tag and push: `git tag vX.Y.Z && git push origin main vX.Y.Z`.
+3. Publish a release for the tag on GitHub. The **macOS and Windows** workflow builds the
+   Mac disk images and the Windows installer and attaches them.
 
 The **Copr release** workflow checks the tag matches `pyproject.toml` and starts a build in
 the `anotherwildo/apps` Copr project. The **RPM build** workflow test-builds and installs

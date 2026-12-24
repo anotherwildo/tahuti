@@ -6,7 +6,7 @@ import os
 from datetime import datetime
 from zoneinfo import ZoneInfo, available_timezones
 
-from PySide6.QtCore import QDateTime, Qt
+from PySide6.QtCore import QDateTime, Qt, QTimeZone
 from PySide6.QtWidgets import (QApplication, QComboBox, QDateTimeEdit, QDialog,
                                QDialogButtonBox, QFormLayout, QLabel,
                                QPushButton, QVBoxLayout)
@@ -26,7 +26,8 @@ def local_zone_name() -> str:
         name = real.split("zoneinfo/", 1)[1]
         if name in available_timezones():
             return name
-    return "UTC"
+    name = bytes(QTimeZone.systemTimeZoneId().data()).decode()      # Windows
+    return name if name in available_timezones() else "UTC"
 
 
 def date_in_zone(naive: datetime, zone: str) -> tuple[str, str]:

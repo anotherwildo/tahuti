@@ -480,8 +480,14 @@ class MainWindow(QMainWindow):
         m.addAction(a)
         add_support_actions(m, self, APP_NAME)
         self.check_ai()
+        QApplication.instance().aboutToQuit.connect(self._finish_check)
 
     # ------------------------------------------------------------- ollama
+    def _finish_check(self):
+        """Qt crashes the app if it quits in the middle of a check for Ollama (Windows
+        takes about 2 seconds to say that it isn't there)."""
+        self._probe.wait(5000)
+
     def check_ai(self):
         """Look for Ollama in the background; the Interpret button shows if it's there."""
         if getattr(self, "_probe", None) and self._probe.isRunning():
@@ -509,7 +515,9 @@ class MainWindow(QMainWindow):
         if not self.ai_status["available"]:
             self.check_ai()
             QMessageBox.information(self, APP_NAME, "Ollama isn't running, or has no models. "
-                                    "Start it (systemctl start ollama) and pull a model, such as "
+                                    "Start it"
+                                    + (" (systemctl start ollama)" if sys.platform.startswith("linux") else "")
+                                    + " and pull a model, such as "
                                     "“ollama pull qwen3:8b”.")
             return
         items = [{"card": c, "label": s.positions[i][0], "meaning": s.positions[i][1],
@@ -1085,7 +1093,7 @@ class MainWindow(QMainWindow):
             if r.notes.strip():
                 lines += ["", r.notes.strip()]
             lines.append("")
-        Path(path).write_text("\n".join(lines))
+        Path(path).write_text("\n".join(lines), encoding="utf-8")
         self.statusBar().showMessage(f"Exported to {Path(path).name}", 4000)
 
 

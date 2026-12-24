@@ -6,3 +6,4 @@ build/
 
 # fetched into the Tahuti Study image at build time
 study/app/static/day/
+dist/
