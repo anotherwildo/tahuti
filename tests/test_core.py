@@ -80,7 +80,7 @@ def _al_like(tmp_path):
     lines += ["", "CHAPTER II", ""] + [f"{n}. Verse {n} of the second." for n in range(1, 80)]
     lines += ["", "CHAPTER III", ""] + [f"{n}. Verse {n} of the third." for n in range(1, 76)]
     p = tmp_path / "al.txt"
-    p.write_text("\n".join(lines))
+    p.write_text("\n".join(lines), encoding="utf-8")
     return p
 
 

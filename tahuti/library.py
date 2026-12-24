@@ -1,13 +1,12 @@
 """Your own copies of Crowley's books: import, search, and Liber AL verses.
 
 Imported books are converted to plain text and kept only on your computer
-(~/.local/share/tahuti/library). Nothing is uploaded or shared.
+(see paths.py). Nothing is uploaded or shared.
 """
 from __future__ import annotations
 
 import html.parser
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -16,10 +15,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree
 
+from .paths import data_dir
+
 
 def library_dir() -> Path:
-    base = Path(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"))
-    p = base / "tahuti" / "library"
+    p = data_dir() / "library"
     p.mkdir(parents=True, exist_ok=True)
     return p
 
@@ -212,7 +212,7 @@ class Library:
 
     def load(self):
         try:
-            data = json.loads(self.index_path.read_text())
+            data = json.loads(self.index_path.read_text(encoding="utf-8"))
             self.books = [Book(**b) for b in data]
         except (FileNotFoundError, json.JSONDecodeError):
             self.books = []
@@ -221,7 +221,7 @@ class Library:
         self._al = None
 
     def save(self):
-        self.index_path.write_text(json.dumps([b.__dict__ for b in self.books], indent=1))
+        self.index_path.write_text(json.dumps([b.__dict__ for b in self.books], indent=1), encoding="utf-8")
 
     def add(self, path: str | Path, title: str = "") -> Book:
         path = Path(path)
@@ -234,7 +234,7 @@ class Library:
             bid, n = f"{base}-{n}", n + 1
         kind = "liber-al" if looks_like_liber_al(text) else ""
         book = Book(bid, title or path.stem, path.name, kind)
-        book.text_path.write_text(text)
+        book.text_path.write_text(text, encoding="utf-8")
         self.books.append(book)
         self.save()
         self._al = None
@@ -267,7 +267,7 @@ class Library:
 
     def passages(self, book: Book) -> list[Passage]:
         if book.id not in self._passages:
-            text = book.text_path.read_text()
+            text = book.text_path.read_text(encoding="utf-8")
             self._passages[book.id] = [Passage(book.id, i, pg, t)
                                        for i, (pg, t) in enumerate(split_passages(text))]
         return self._passages[book.id]
@@ -299,7 +299,7 @@ class Library:
             self._al = {}
             for b in self.books:
                 if b.kind == "liber-al":
-                    self._al = parse_liber_al(b.text_path.read_text())
+                    self._al = parse_liber_al(b.text_path.read_text(encoding="utf-8"))
                     if self._al:
                         break
         return self._al

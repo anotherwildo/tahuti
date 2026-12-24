@@ -14,7 +14,7 @@ RUN pip install --no-cache-dir "fastapi>=0.110" "uvicorn>=0.29"
 # 1. Your library, then its index. Docker caches these layers: code changes
 #    rebuild in seconds, and the index is only rebuilt when the library changes.
 COPY --from=library --chmod=0755 . /srv/library
-COPY tahuti/__init__.py tahuti/library.py /app/tahuti/
+COPY tahuti/__init__.py tahuti/library.py tahuti/paths.py /app/tahuti/
 COPY study/app/indexer.py /app/app/indexer.py
 ARG OCR_MODE=garbled
 RUN OCR_MODE="$OCR_MODE" python /app/app/indexer.py

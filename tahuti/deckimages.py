@@ -3,7 +3,7 @@
 Tahuti ships only its own symbolic faces. If you own a scan or photos of a
 deck, point the app at the folder and these pictures are shown instead. The
 pictures stay where they are; only the folder path and the matches are saved
-(~/.local/share/tahuti/deck.json).
+(deck.json, next to your library).
 
 Names are matched loosely, so most deck folders work as they are:
 "00 Fool.jpg", "Atu-XI-Lust.png", "Cups-03.jpg", "Three of Cups.png",
@@ -13,9 +13,10 @@ This module has no Qt dependency, so the web edition can use it too.
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
+
+from .paths import data_dir
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp"}
 
@@ -97,15 +98,12 @@ def match_folder(folder: str | Path) -> dict[str, str]:
 
 
 def settings_path() -> Path:
-    base = Path(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"))
-    p = base / "tahuti"
-    p.mkdir(parents=True, exist_ok=True)
-    return p / "deck.json"
+    return data_dir() / "deck.json"
 
 
 def load() -> dict:
     try:
-        d = json.loads(settings_path().read_text())
+        d = json.loads(settings_path().read_text(encoding="utf-8"))
         if Path(d.get("folder", "")).is_dir():
             return d
     except (OSError, ValueError):
@@ -121,5 +119,5 @@ def save(folder: str | Path | None) -> dict:
             pass
         return {}
     d = {"folder": str(Path(folder).resolve()), "files": match_folder(folder)}
-    settings_path().write_text(json.dumps(d, indent=1))
+    settings_path().write_text(json.dumps(d, indent=1), encoding="utf-8")
     return d
