@@ -1,6 +1,6 @@
 # Built on Fedora Copr. The version comes from pyproject.toml (see .copr/Makefile);
 # the fallback below is only used for a manual rpmbuild.
-%global fallback_version 0.3.0
+%global fallback_version 0.3.1
 
 Name:           tahuti
 Version:        %{?pkg_version}%{!?pkg_version:%{fallback_version}}
@@ -53,6 +53,9 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/scalable/apps/tahuti.svg
 
 %changelog
+* Sun Dec 27 2026 anotherwildo - 0.3.1-1
+- Tahuti for macOS and Windows
+
 * Sat Dec 19 2026 anotherwildo - 0.3.0-1
 - Interpret readings with a local model through Ollama, citing passages from your
   own books (optional: the Interpret button appears only when Ollama is running)
