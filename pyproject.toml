@@ -16,7 +16,8 @@ urls = { Homepage = "https://williammaitland.net/apps.html#tahuti", Source = "ht
 tahuti = "tahuti.gui:main"
 
 [tool.setuptools]
-packages = ["tahuti"]
+packages = ["tahuti", "tahuti._vendor"]
 
 [tool.setuptools.package-data]
 tahuti = ["support/*.png", "icons/*.svg"]
+"tahuti._vendor" = ["LICENSE.*"]

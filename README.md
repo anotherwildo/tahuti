@@ -50,6 +50,13 @@ about each card.
   Thelemic date of any moment in any time zone, such as a birthday or the
   date of a ritual. The day of the week follows the time zone you choose, and
   dates before the spring equinox of 1904 are shown without an Anno.
+- **Astrological charts** (**Tools › Astrological Chart**): the planets, lunar
+  nodes and aspects at any moment from 1800 to 2100. Add a latitude and
+  longitude for the Ascendant, Midheaven and houses (Placidus, Equal or Whole
+  sign). Every position lists its Thoth cards: the Atu of the planet and sign,
+  and the small card of the decan. Positions come from
+  [Astronomy Engine](https://github.com/cosinekitty/astronomy) (MIT), accurate
+  to about one minute of arc, and need no download or internet connection.
 
 ![Tree of Life spread](docs/screenshot-tree.png)
 
