@@ -26,6 +26,7 @@ from .journal import Journal, Reading
 from .spreads import BY_KEY, SPREADS
 from .support import add_support_actions
 from .calculator import CalculatorDialog
+from .chartview import ChartDialog
 from .thelemic import thelemic_date
 
 APP_NAME = "Tahuti"
@@ -474,6 +475,9 @@ class MainWindow(QMainWindow):
         a = QAction("Thelemic Date Calculator…", self)
         a.triggered.connect(self.open_calculator)
         t.addAction(a)
+        a = QAction("Astrological Chart…", self)
+        a.triggered.connect(self.open_chart)
+        t.addAction(a)
         m = self.menuBar().addMenu("&Help")
         a = QAction("About", self)
         a.triggered.connect(self.about)
@@ -550,6 +554,12 @@ class MainWindow(QMainWindow):
     def open_calculator(self):
         CalculatorDialog(self).exec()
 
+    def open_chart(self):
+        dlg = ChartDialog(self)
+        dlg.card_chosen.connect(self.show_card)
+        dlg.setAttribute(Qt.WA_DeleteOnClose)
+        dlg.show()
+
     def choose_deck(self):
         folder = QFileDialog.getExistingDirectory(
             self, "Choose the folder with your card images",
@@ -587,7 +597,8 @@ class MainWindow(QMainWindow):
                           "this app. If you own a deck's pictures, choose Deck › Use My Own "
                           "Card Images to show them instead. "
                           "Card titles and attributions follow <i>The Book of Thoth</i>. "
-                          "Your books stay on your computer.</p>")
+                          "Your books stay on your computer.</p>"
+                          "<p>Charts use Astronomy Engine by Don Cross (MIT License).</p>")
 
     def _browser(self) -> QTextBrowser:
         b = QTextBrowser()
@@ -815,6 +826,15 @@ class MainWindow(QMainWindow):
         self.big_card.set_card(c)
         self.tree.set_card(c)
         self.card_info.setHtml(card_html(c, self.lib, passages=8))
+
+    def show_card(self, cid: str):
+        for i in range(self.card_list.count()):
+            if self.card_list.item(i).data(Qt.UserRole) == cid:
+                self.card_list.setCurrentRow(i)
+                self.tabs.setCurrentIndex(1)
+                self.raise_()
+                self.activateWindow()
+                return
 
     # ----------------------------------------------------------- library
     def _library_tab(self) -> QWidget:

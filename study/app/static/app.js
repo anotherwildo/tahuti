@@ -38,13 +38,16 @@ async function route(){
 }
 
 async function today(){
-  const t = await api("/api/today");
+  const [t, sky] = await Promise.all([api("/api/today"), api("/api/chart")]);
   view.innerHTML = `<div class="today">
    <section><h1>Today</h1><p class="verse" style="font-size:22px;color:var(--gold);margin:0">${esc(t.short)}</p>
     <p class="muted">${esc(t.long)}</p>
     <h2 style="margin-top:22px">The day's cards</h2>
     <div class="daycards">${t.cards.map(x => `<figure>${cardEl(x.card)}<figcaption><b>${esc(x.card.name)}</b><span class="muted small">${esc(x.why)}: ${esc(x.what)}</span></figcaption></figure>`).join("")}</div>
-    <p class="muted small">The Atu of the day's planet, of the Sun's and Moon's signs, and the small card of the Sun's decan (Liber 777).</p></section>
+    <p class="muted small">The Atu of the day's planet, of the Sun's and Moon's signs, and the small card of the Sun's decan (Liber 777).</p>
+    <h2 style="margin-top:22px">The sky now</h2>
+    <table class="books"><tr><th>Planet</th><th>Position</th><th>Cards</th></tr>${sky.points.map(p => `<tr><td>${p.glyph}\uFE0E ${esc(p.name)}</td><td>${esc(p.text)}</td><td>${p.cards.map(x => `<a href="#/cards/${x.card.id}" title="${esc(x.why)}">${esc(x.card.name)}</a>`).join(" · ")}</td></tr>`).join("")}</table>
+    <p class="muted small">${sky.aspects.slice(0, 8).map(a => `${esc(a.a)} ${a.glyph} ${esc(a.b)}`).join(" · ")}</p></section>
    <section>${STATUS.thelemic_day ? `<iframe class="dayframe" src="/day/" title="Thelemic Day"></iframe>` : `<div class="panel">Thelemic Day wasn't downloaded when this image was built. Rebuild with internet access to include it.</div>`}</section></div>`;
 }
 

@@ -101,3 +101,15 @@ def test_reading_when_ollama_is_down(study):
     assert client.get("/api/ai/status").json()["available"] is False
     r = client.post("/api/ai/reading", json={"spread": "one", "cards": ["atu-0"]})
     assert r.status_code == 503
+
+
+def test_the_sky_now_and_at_a_given_moment(study):
+    study = study[0]
+    now = study.get("/api/chart").json()
+    assert len(now["points"]) == 12 and not now["houses"]
+    c = study.get("/api/chart", params={"when": "2000-01-01T12:00:00+00:00", "lat": 33.7,
+                                        "east": -84.1}).json()
+    assert c["points"][0]["text"].startswith("10°") and "Capricorn" in c["points"][0]["text"]
+    assert c["system"] == "Placidus" and len(c["houses"]) == 12
+    assert study.get("/api/chart", params={"when": "yesterday"}).status_code == 400
+    assert study.get("/api/chart", params={"lat": 95, "east": 0}).status_code == 400

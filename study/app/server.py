@@ -30,6 +30,7 @@ for _p in Path(__file__).resolve().parents[1:3]:
         sys.path.insert(0, str(_p))
         break
 from tahuti import deckimages, oracle  # noqa: E402
+from tahuti import chart as astrology  # noqa: E402
 from tahuti.cards import BY_ID, DECK, PATHS, SEPHIROTH, dignity  # noqa: E402
 from tahuti.journal import Journal, Reading  # noqa: E402
 from tahuti.spreads import BY_KEY, SPREADS  # noqa: E402
@@ -194,6 +195,25 @@ def today():
     return {"short": short, "long": long, "sun": sun, "moon": moon,
             "cards": [{"why": w, "what": what, "card": card_json(c, brief=True)}
                       for w, what, c in picks]}
+
+
+@app.get("/api/chart")
+def chart(when: str = "", lat: float | None = None, east: float | None = None,
+          system: str = "Placidus"):
+    """The sky at a moment (now, or an ISO date and time in this server's time zone)."""
+    try:
+        t = datetime.fromisoformat(when) if when else datetime.now(TZ)
+        t = t if t.tzinfo else t.replace(tzinfo=TZ)
+        c = astrology.cast(t, lat, east, system)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"when": t.isoformat(timespec="minutes"), "short": thelemic_date(t)[0],
+            "houses": c.houses, "system": c.system, "note": c.note,
+            "points": [{"name": p.name, "glyph": p.glyph, "lon": p.lon, "text": p.text,
+                        "retrograde": p.retrograde, "house": p.house,
+                        "cards": [{"why": w, "card": card_json(k, brief=True)}
+                                  for w, k in p.cards]} for p in c.points],
+            "aspects": [vars(a) for a in c.aspects]}
 
 
 # -------------------------------------------------------------------- cards
