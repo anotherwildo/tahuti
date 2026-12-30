@@ -14,7 +14,8 @@ a = Analysis(
     [os.path.join(SPECPATH, "tahuti-app.py")],
     pathex=[root],
     datas=[(os.path.join(root, src), dest) for src, dest in (
-        ("tahuti/icons", "tahuti/icons"), ("tahuti/support", "tahuti/support"))],
+        ("tahuti/icons", "tahuti/icons"), ("tahuti/support", "tahuti/support"),
+        ("tahuti/_vendor/LICENSE.astronomy-engine", "tahuti/_vendor"))],
     # PySide6.QtSvg: Qt needs it to show the SVG icon
     hiddenimports=["PySide6.QtSvg", "pypdf"] + ([] if mac else ["tzdata"]),
     excludes=["tkinter", "PIL", "pytest"],

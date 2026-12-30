@@ -1,6 +1,6 @@
 # Built on Fedora Copr. The version comes from pyproject.toml (see .copr/Makefile);
 # the fallback below is only used for a manual rpmbuild.
-%global fallback_version 0.3.1
+%global fallback_version 0.4.0
 
 Name:           tahuti
 Version:        %{?pkg_version}%{!?pkg_version:%{fallback_version}}
@@ -53,6 +53,11 @@ export QT_QPA_PLATFORM=offscreen
 %{_datadir}/icons/hicolor/scalable/apps/tahuti.svg
 
 %changelog
+* Wed Dec 30 2026 anotherwildo - 0.4.0-1
+- Tools › Astrological Chart: planets, lunar nodes, angles, houses and aspects
+  for any moment from 1800 to 2100, each with its Thoth cards
+- Tahuti Study: the sky now, on the Today page
+
 * Sun Dec 27 2026 anotherwildo - 0.3.1-1
 - Tahuti for macOS and Windows
 

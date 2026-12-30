@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tahuti"
-version = "0.3.1"
+version = "0.4.0"
 description = "A Thoth tarot companion: readings, correspondences and a searchable library of your own copies of Crowley's works."
 readme = "README.md"
 license = { text = "MIT" }
